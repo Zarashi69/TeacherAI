@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TeacherAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0d0d12;--ink2:#3d3d52;--ink3:#8a8aaa;
+  --surface:#ffffff;--surface2:#f4f3f8;--surface3:#eceaf4;
+  --accent:#5b3de8;--accent2:#7c5ef0;--accent-soft:#ede9fd;--accent-text:#3a22c2;
+  --border:#e2e0ed;--danger:#dc2626;--danger-soft:#fef2f2;
+  --r-sm:10px;--r-md:16px;--r-lg:24px;
+  --shadow-sm:0 1px 3px rgba(91,61,232,.07),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 16px rgba(91,61,232,.10),0 2px 4px rgba(0,0,0,.04);
+  --shadow-lg:0 12px 40px rgba(91,61,232,.15),0 4px 8px rgba(0,0,0,.06);
+  --font-head:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;
+}
+html{font-size:16px;-webkit-font-smoothing:antialiased}
+body{font-family:var(--font-body);background:var(--surface2);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+
+/* ── App layout ─────────────────────────────── */
+.app{display:flex;min-height:100vh}
+
+/* ── Sidebar ────────────────────────────────── */
+.sidebar{
+  width:280px;flex-shrink:0;background:var(--surface);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;overflow:hidden;
+}
+.sidebar-header{
+  padding:20px 20px 16px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;flex-shrink:0;
+}
+.logo-icon{
+  width:34px;height:34px;background:var(--accent);border-radius:9px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.logo-icon svg{width:18px;height:18px;stroke:white;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.logo-text{font-family:var(--font-head);font-size:19px;font-weight:800;color:var(--ink);letter-spacing:-.4px}
+.logo-text span{color:var(--accent)}
+
+/* User info strip */
+.user-strip{
+  margin:0 12px 0;padding:10px 10px;
+  border-bottom:1px solid var(--border);flex-shrink:0;
+  display:flex;align-items:center;gap:8px;
+}
+.user-avatar{
+  width:30px;height:30px;border-radius:50%;background:var(--accent-soft);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;color:var(--accent-text);flex-shrink:0;
+}
+.user-phone{font-size:12px;font-weight:500;color:var(--ink2);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logout-btn{
+  background:none;border:none;cursor:pointer;padding:4px;
+  color:var(--ink3);border-radius:6px;display:flex;align-items:center;
+  transition:color .15s,background .15s;flex-shrink:0;
+}
+.logout-btn:hover{color:var(--danger);background:var(--danger-soft)}
+.logout-btn svg{width:15px;height:15px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+.sidebar-history-title{
+  padding:14px 20px 6px;font-size:11px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);flex-shrink:0;
+}
+.history-list{flex:1;overflow-y:auto;padding:0 12px 12px}
+.history-list::-webkit-scrollbar{width:3px}
+.history-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+.hist-item{
+  display:flex;align-items:flex-start;gap:8px;padding:9px 10px;
+  border-radius:var(--r-sm);cursor:pointer;border:1px solid transparent;
+  transition:background .15s,border-color .15s;margin-bottom:3px;
+  text-align:left;width:100%;background:none;font-family:var(--font-body);
+}
+.hist-item:hover{background:var(--surface2);border-color:var(--border)}
+.hist-item.active{background:var(--accent-soft);border-color:var(--accent)}
+.hist-dot{width:7px;height:7px;border-radius:50%;background:var(--accent2);flex-shrink:0;margin-top:5px}
+.hist-item.active .hist-dot{background:var(--accent)}
+.hist-info{min-width:0;flex:1}
+.hist-title{font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.hist-meta{font-size:11px;color:var(--ink3);margin-top:2px}
+.hist-del{
+  flex-shrink:0;opacity:0;font-size:15px;color:var(--ink3);
+  background:none;border:none;cursor:pointer;padding:0 2px;line-height:1;
+  transition:opacity .15s,color .15s;
+}
+.hist-item:hover .hist-del{opacity:1}
+.hist-del:hover{color:var(--danger)}
+.hist-empty{padding:28px 16px;text-align:center;color:var(--ink3);font-size:13px;line-height:1.6}
+.hist-empty svg{display:block;margin:0 auto 10px;opacity:.3}
+
+/* Login prompt in sidebar */
+.sidebar-login-prompt{
+  padding:16px;margin:12px;border-radius:var(--r-md);
+  background:var(--accent-soft);border:1px solid rgba(91,61,232,.15);
+  text-align:center;flex-shrink:0;
+}
+.sidebar-login-prompt p{font-size:12px;color:var(--accent-text);line-height:1.5;margin-bottom:10px}
+.sidebar-login-prompt button{
+  width:100%;padding:8px;border-radius:var(--r-sm);border:none;cursor:pointer;
+  background:var(--accent);color:#fff;font-family:var(--font-head);
+  font-size:13px;font-weight:700;transition:background .15s;
+}
+.sidebar-login-prompt button:hover{background:var(--accent2)}
+
+/* Lang switcher */
+.sidebar-footer{padding:14px 16px;border-top:1px solid var(--border);flex-shrink:0}
+.lang-switcher{display:flex;gap:5px;background:var(--surface2);border-radius:var(--r-sm);padding:3px}
+.lang-btn{
+  flex:1;padding:6px 4px;font-size:12px;font-weight:700;letter-spacing:.04em;
+  border:none;border-radius:7px;cursor:pointer;background:transparent;
+  color:var(--ink3);transition:background .15s,color .15s;font-family:var(--font-body);
+}
+.lang-btn.active{background:var(--surface);color:var(--accent);box-shadow:var(--shadow-sm)}
+
+/* ── Main ───────────────────────────────────── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:14px 28px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+}
+.topbar-title{font-family:var(--font-head);font-size:14px;font-weight:700;color:var(--ink2);letter-spacing:.02em}
+.topbar-badge{
+  font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  padding:4px 12px;background:var(--accent-soft);color:var(--accent-text);border-radius:999px;
+}
+.content-area{display:grid;grid-template-columns:360px 1fr;flex:1;overflow:hidden}
+
+/* ── Form Panel ─────────────────────────────── */
+.form-panel{
+  background:var(--surface);border-right:1px solid var(--border);
+  padding:24px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:18px;
+}
+.form-panel::-webkit-scrollbar{width:3px}
+.form-panel::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.section-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px}
+.field-group{display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:13px;font-weight:500;color:var(--ink2)}
+.field input,.field textarea,.field select{
+  font-family:var(--font-body);font-size:14px;color:var(--ink);
+  background:var(--surface2);border:1.5px solid var(--border);
+  border-radius:var(--r-sm);padding:10px 13px;outline:none;
+  transition:border-color .15s,background .15s;resize:none;
+  appearance:none;-webkit-appearance:none;
+}
+.field input::placeholder,.field textarea::placeholder{color:var(--ink3)}
+.field input:focus,.field textarea:focus,.field select:focus{
+  border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px rgba(91,61,232,.1);
+}
+.field select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a8aaa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='4 6 8 10 12 6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:34px;cursor:pointer;
+}
+.field textarea{min-height:80px;line-height:1.5}
+.divider{height:1px;background:var(--border)}
+.generate-btn{
+  width:100%;padding:13px;border-radius:var(--r-md);border:none;cursor:pointer;
+  background:var(--accent);color:#fff;font-family:var(--font-head);
+  font-size:15px;font-weight:700;letter-spacing:.02em;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  transition:background .15s,transform .1s,box-shadow .15s;
+  box-shadow:0 4px 18px rgba(91,61,232,.28);
+}
+.generate-btn:hover{background:var(--accent2);box-shadow:0 6px 24px rgba(91,61,232,.38)}
+.generate-btn:active{transform:scale(.98)}
+.generate-btn svg{width:18px;height:18px;stroke:white;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.generate-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+
+/* ── Output Panel ───────────────────────────── */
+.output-panel{background:var(--surface2);display:flex;flex-direction:column;overflow:hidden}
+.placeholder{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 32px;text-align:center}
+.placeholder-icon{width:72px;height:72px;border-radius:22px;background:var(--surface);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;margin-bottom:18px;box-shadow:var(--shadow-sm)}
+.placeholder-icon svg{width:32px;height:32px;stroke:var(--ink3);stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.placeholder h3{font-family:var(--font-head);font-size:20px;font-weight:800;color:var(--ink);margin-bottom:7px}
+.placeholder p{font-size:14px;color:var(--ink3);max-width:260px;line-height:1.6}
+
+/* Loader */
+.loader{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:48px}
+.loader-ring{width:52px;height:52px;border-radius:50%;border:3px solid var(--surface3);border-top-color:var(--accent);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-phrase{font-size:14px;font-weight:500;color:var(--ink2);text-align:center;max-width:260px;line-height:1.5;transition:opacity .4s}
+.loader-step-bar{width:200px;height:3px;background:var(--surface3);border-radius:2px;overflow:hidden}
+.loader-step-fill{height:100%;background:var(--accent);border-radius:2px;animation:progressPulse 2.5s ease-in-out infinite}
+@keyframes progressPulse{0%{width:5%}50%{width:78%}100%{width:93%}}
+
+/* Result */
+.result-wrap{flex:1;display:none;flex-direction:column;overflow:hidden}
+.result-toolbar{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:10px 20px;display:flex;align-items:center;gap:8px;flex-shrink:0;
+}
+.result-toolbar-label{font-size:13px;font-weight:500;color:var(--ink2);margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
+.toolbar-btn{
+  display:flex;align-items:center;gap:5px;padding:6px 13px;border-radius:var(--r-sm);
+  font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  border:1.5px solid var(--border);background:var(--surface);color:var(--ink2);
+  cursor:pointer;transition:background .15s,border-color .15s,color .15s;font-family:var(--font-body);
+  white-space:nowrap;
+}
+.toolbar-btn:hover{background:var(--surface2);border-color:var(--ink3)}
+.toolbar-btn svg{width:13px;height:13px;stroke:currentColor;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.toolbar-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.toolbar-btn.primary:hover{background:var(--accent2)}
+.result-content{flex:1;overflow-y:auto;padding:32px 36px}
+.result-content::-webkit-scrollbar{width:3px}
+.result-content::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* ── Lesson doc typography ──────────────────── */
+.lesson-doc{max-width:700px;margin:0 auto}
+.lesson-doc h1{font-family:var(--font-head);font-size:26px;font-weight:800;color:var(--ink);margin-bottom:4px;line-height:1.2;letter-spacing:-.4px}
+.lesson-doc h2{font-family:var(--font-head);font-size:16px;font-weight:800;color:var(--ink);margin:26px 0 9px;padding-bottom:7px;border-bottom:1.5px solid var(--border);display:flex;align-items:center;gap:7px}
+.lesson-doc h2 .sec-icon{width:26px;height:26px;border-radius:7px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.lesson-doc h3{font-size:14px;font-weight:700;color:var(--accent-text);margin:16px 0 5px}
+.lesson-doc p{font-size:14px;line-height:1.7;color:var(--ink2);margin-bottom:9px}
+.lesson-doc ul,.lesson-doc ol{padding-left:20px;margin-bottom:10px}
+.lesson-doc li{font-size:14px;line-height:1.7;color:var(--ink2);margin-bottom:3px}
+.lesson-doc strong{color:var(--ink);font-weight:600}
+.lesson-doc blockquote{border-left:3px solid var(--accent);padding:9px 14px;background:var(--accent-soft);border-radius:0 var(--r-sm) var(--r-sm) 0;margin:10px 0;font-style:italic;color:var(--ink2);font-size:13px}
+.lesson-doc hr{border:none;border-top:1px solid var(--border);margin:20px 0}
+
+/* ── Auth Modal ─────────────────────────────── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(13,13,18,.55);
+  display:flex;align-items:center;justify-content:center;
+  z-index:100;padding:20px;backdrop-filter:blur(3px);
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--surface);border-radius:var(--r-lg);
+  width:100%;max-width:400px;box-shadow:var(--shadow-lg);
+  padding:32px;transform:translateY(10px);transition:transform .2s;
+}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-logo{display:flex;align-items:center;gap:9px;margin-bottom:24px}
+.modal-logo .logo-icon{width:36px;height:36px;border-radius:10px}
+.modal-logo .logo-text{font-size:20px}
+.modal h2{font-family:var(--font-head);font-size:22px;font-weight:800;color:var(--ink);margin-bottom:4px}
+.modal .modal-sub{font-size:13px;color:var(--ink3);margin-bottom:22px}
+.modal-field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.modal-field label{font-size:13px;font-weight:500;color:var(--ink2)}
+.modal-field input{
+  font-family:var(--font-body);font-size:14px;color:var(--ink);
+  background:var(--surface2);border:1.5px solid var(--border);
+  border-radius:var(--r-sm);padding:11px 14px;outline:none;
+  transition:border-color .15s;width:100%;
+}
+.modal-field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(91,61,232,.1)}
+.modal-field input::placeholder{color:var(--ink3)}
+.modal-err{
+  font-size:12px;color:var(--danger);background:var(--danger-soft);
+  padding:8px 12px;border-radius:var(--r-sm);margin-bottom:14px;display:none;
+}
+.modal-err.show{display:block}
+.modal-submit{
+  width:100%;padding:13px;border-radius:var(--r-md);border:none;cursor:pointer;
+  background:var(--accent);color:#fff;font-family:var(--font-head);
+  font-size:15px;font-weight:700;transition:background .15s;margin-bottom:14px;
+}
+.modal-submit:hover{background:var(--accent2)}
+.modal-submit:disabled{opacity:.6;cursor:not-allowed}
+.modal-switch{font-size:13px;color:var(--ink3);text-align:center}
+.modal-switch a{color:var(--accent);cursor:pointer;font-weight:500;text-decoration:none}
+.modal-switch a:hover{text-decoration:underline}
+
+/* ── Responsive ─────────────────────────────── */
+@media(max-width:1100px){.sidebar{width:250px}.content-area{grid-template-columns:310px 1fr}}
+@media(max-width:900px){
+  .sidebar{display:none}
+  .content-area{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .form-panel{border-right:none;border-bottom:1px solid var(--border);max-height:55vh}
+  .output-panel{min-height:380px}
+}
+@media(max-width:600px){.topbar{padding:12px 16px}.result-content{padding:20px 16px}}
+
+/* ── Toast ──────────────────────────────────── */
+.toast{
+  position:fixed;bottom:24px;right:24px;padding:11px 16px;
+  background:var(--ink);color:#fff;border-radius:var(--r-md);
+  font-size:13px;font-weight:500;box-shadow:var(--shadow-lg);
+  opacity:0;transform:translateY(6px);pointer-events:none;
+  transition:opacity .22s,transform .22s;z-index:200;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+
+@media print{
+  .sidebar,.topbar,.form-panel,.result-toolbar,.modal-overlay{display:none!important}
+  .app,.main,.content-area,.output-panel,.result-wrap{display:block!important;overflow:visible!important}
+  .result-content{padding:0!important;overflow:visible!important}
+  .lesson-doc{max-width:100%!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ── Auth Modal ──────────────────────────────────────── -->
+<div class="modal-overlay" id="authOverlay">
+  <div class="modal">
+    <div class="modal-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      </div>
+      <span class="logo-text">Teacher<span>AI</span></span>
+    </div>
+    <h2 id="authTitle" data-i18n="auth_login_title">Войти в аккаунт</h2>
+    <p class="modal-sub" id="authSub" data-i18n="auth_login_sub">Введите номер телефона и пароль</p>
+    <div class="modal-field">
+      <label data-i18n="auth_phone">Номер телефона</label>
+      <input type="tel" id="authPhone" placeholder="+7 700 000 0000"/>
+    </div>
+    <div class="modal-field">
+      <label data-i18n="auth_pass">Пароль</label>
+      <input type="password" id="authPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')submitAuth()"/>
+    </div>
+    <div class="modal-field" id="authPassConfirmWrap" style="display:none">
+      <label data-i18n="auth_pass_confirm">Повторите пароль</label>
+      <input type="password" id="authPassConfirm" placeholder="••••••••" onkeydown="if(event.key==='Enter')submitAuth()"/>
+    </div>
+    <div class="modal-err" id="authErr"></div>
+    <button class="modal-submit" id="authSubmitBtn" onclick="submitAuth()">
+      <span id="authSubmitLabel" data-i18n="auth_btn_login">Войти</span>
+    </button>
+    <div class="modal-switch">
+      <span id="authSwitchText" data-i18n="auth_no_acc">Нет аккаунта?</span>
+      <a onclick="toggleAuthMode()" id="authSwitchLink" data-i18n="auth_register">Зарегистрироваться</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── App ─────────────────────────────────────────────── -->
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      </div>
+      <span class="logo-text">Teacher<span>AI</span></span>
+    </div>
+
+    <!-- Auth: logged in user strip -->
+    <div class="user-strip" id="userStrip" style="display:none">
+      <div class="user-avatar" id="userAvatar">?</div>
+      <div class="user-phone" id="userPhone">—</div>
+      <button class="logout-btn" onclick="logout()" title="Выйти">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+
+    <!-- Auth: not logged in prompt -->
+    <div class="sidebar-login-prompt" id="loginPrompt">
+      <p data-i18n="login_prompt">Войдите, чтобы сохранять лекции и иметь доступ к истории</p>
+      <button onclick="openAuth()" data-i18n="login_btn">Войти / Зарегистрироваться</button>
+    </div>
+
+    <div class="sidebar-history-title" data-i18n="hist_title">История лекций</div>
+    <div class="history-list" id="historyList">
+      <div class="hist-empty" id="histEmpty">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span data-i18n="hist_empty">Сгенерированные лекции<br>появятся здесь</span>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="lang-switcher">
+        <button class="lang-btn active" onclick="setLang('ru')">RU</button>
+        <button class="lang-btn" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" onclick="setLang('kz')">KZ</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title" data-i18n="topbar_title">Конструктор учебных материалов</span>
+      <span class="topbar-badge">Gemini 2.5 Flash</span>
+    </div>
+
+    <div class="content-area">
+
+      <!-- Form Panel -->
+      <div class="form-panel">
+        <div>
+          <div class="section-label" data-i18n="form_section">Параметры занятия</div>
+          <div class="field-group">
+            <div class="field">
+              <label data-i18n="lbl_subject">Предмет обучения</label>
+              <input type="text" id="subject" data-i18n-ph="ph_subject" placeholder="Математика, История..."/>
+            </div>
+            <div class="field">
+              <label data-i18n="lbl_audience">Аудитория</label>
+              <input type="text" id="audience" data-i18n-ph="ph_audience" placeholder="10 класс, студенты 1-го курса..."/>
+            </div>
+            <div class="field">
+              <label data-i18n="lbl_topic">Тема занятия</label>
+              <textarea id="topic" rows="3" data-i18n-ph="ph_topic" placeholder="Подробно опишите тему занятия..."></textarea>
+            </div>
+            <div class="field">
+              <label data-i18n="lbl_lang">Язык материала</label>
+              <select id="contentLang">
+                <option value="ru" data-i18n="opt_ru">Русский</option>
+                <option value="kz" data-i18n="opt_kz">Казахский</option>
+                <option value="en" data-i18n="opt_en">Английский</option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-i18n="lbl_duration">Продолжительность</label>
+              <select id="duration">
+                <option value="45">45 мин</option>
+                <option value="60">60 мин</option>
+                <option value="90">90 мин</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <button class="generate-btn" id="generateBtn" onclick="generateLesson()">
+          <svg viewBox="0 0 24 24"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+          <span data-i18n="btn_generate">Создать материалы</span>
+        </button>
+      </div>
+
+      <!-- Output Panel -->
+      <div class="output-panel">
+        <div class="placeholder" id="placeholder">
+          <div class="placeholder-icon">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <h3 data-i18n="ph_title">Здесь появится лекция</h3>
+          <p data-i18n="ph_desc">Заполните параметры слева и нажмите «Создать материалы»</p>
+        </div>
+        <div class="loader" id="loader">
+          <div class="loader-ring"></div>
+          <div class="loader-step-bar"><div class="loader-step-fill"></div></div>
+          <div class="loader-phrase" id="loaderPhrase"></div>
+        </div>
+        <div class="result-wrap" id="resultWrap">
+          <div class="result-toolbar">
+            <span class="result-toolbar-label" id="resultLabel" data-i18n="result_ready">Материалы готовы</span>
+            <button class="toolbar-btn primary" onclick="exportWord()">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="btn_export">Word</span>
+            </button>
+            <button class="toolbar-btn" onclick="window.print()">
+              <svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span data-i18n="btn_print">Печать</span>
+            </button>
+          </div>
+          <div class="result-content">
+            <div class="lesson-doc" id="lessonDoc"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// i18n
+// ═══════════════════════════════════════════════════════════
+const T={
+  ru:{
+    auth_login_title:'Войти в аккаунт',auth_login_sub:'Введите номер телефона и пароль',
+    auth_reg_title:'Регистрация',auth_reg_sub:'Создайте аккаунт TeacherAI',
+    auth_phone:'Номер телефона',auth_pass:'Пароль',auth_pass_confirm:'Повторите пароль',
+    auth_btn_login:'Войти',auth_btn_reg:'Зарегистрироваться',
+    auth_no_acc:'Нет аккаунта?',auth_register:'Зарегистрироваться',
+    auth_have_acc:'Уже есть аккаунт?',auth_login_link:'Войти',
+    login_prompt:'Войдите, чтобы сохранять лекции и иметь доступ к истории',
+    login_btn:'Войти / Зарегистрироваться',
+    err_phone_exists:'Этот номер уже зарегистрирован',
+    err_wrong_creds:'Неверный номер или пароль',
+    err_pass_mismatch:'Пароли не совпадают',
+    err_fill:'Заполните все поля',
+    err_fields:'Заполните предмет и тему занятия',
+    err_api:'Ошибка генерации. Попробуйте ещё раз.',
+    err_auth_req:'Войдите в аккаунт, чтобы генерировать лекции',
+    hist_title:'История лекций',
+    hist_empty:'Сгенерированные лекции\nпоявятся здесь',
+    topbar_title:'Конструктор учебных материалов',
+    form_section:'Параметры занятия',
+    lbl_subject:'Предмет обучения',lbl_audience:'Аудитория',
+    lbl_topic:'Тема занятия',lbl_lang:'Язык материала',lbl_duration:'Продолжительность',
+    ph_subject:'Математика, История, Биология...',
+    ph_audience:'10 класс, студенты 1-го курса...',
+    ph_topic:'Подробно опишите тему занятия...',
+    opt_ru:'Русский',opt_kz:'Казахский',opt_en:'Английский',
+    btn_generate:'Создать материалы',
+    ph_title:'Здесь появится лекция',
+    ph_desc:'Заполните параметры слева и нажмите «Создать материалы»',
+    result_ready:'Материалы готовы',btn_export:'Word',btn_print:'Печать',
+    loader_phrases:[
+      'Анализируем тему и аудиторию...','Выстраиваем структуру занятия...',
+      'Формулируем цели обучения...','Пишем теоретический блок...',
+      'Разрабатываем практические задания...','Составляем тест...',
+      'Финальная сборка материала...',
+    ],
+    toast_saved:'Лекция сохранена',toast_deleted:'Запись удалена',toast_exported:'Файл скачан',
+    toast_login:'Добро пожаловать!',toast_logout:'Вы вышли из аккаунта',
+    toast_registered:'Аккаунт создан!',
+  },
+  en:{
+    auth_login_title:'Sign in',auth_login_sub:'Enter your phone number and password',
+    auth_reg_title:'Create account',auth_reg_sub:'Join TeacherAI',
+    auth_phone:'Phone number',auth_pass:'Password',auth_pass_confirm:'Confirm password',
+    auth_btn_login:'Sign in',auth_btn_reg:'Create account',
+    auth_no_acc:"Don't have an account?",auth_register:'Sign up',
+    auth_have_acc:'Already have an account?',auth_login_link:'Sign in',
+    login_prompt:'Sign in to save lectures and access your history',
+    login_btn:'Sign in / Register',
+    err_phone_exists:'This phone number is already registered',
+    err_wrong_creds:'Invalid phone number or password',
+    err_pass_mismatch:'Passwords do not match',
+    err_fill:'Please fill in all fields',
+    err_fields:'Please fill in the subject and topic',
+    err_api:'Generation error. Please try again.',
+    err_auth_req:'Please sign in to generate lectures',
+    hist_title:'Lecture history',
+    hist_empty:'Generated lectures\nwill appear here',
+    topbar_title:'Teaching material builder',
+    form_section:'Lesson parameters',
+    lbl_subject:'Subject',lbl_audience:'Audience',
+    lbl_topic:'Topic',lbl_lang:'Content language',lbl_duration:'Duration',
+    ph_subject:'Mathematics, History, Biology...',
+    ph_audience:'Grade 10, first-year students...',
+    ph_topic:'Describe the lesson topic in detail...',
+    opt_ru:'Russian',opt_kz:'Kazakh',opt_en:'English',
+    btn_generate:'Generate materials',
+    ph_title:'Your lecture will appear here',
+    ph_desc:'Fill in the parameters and click "Generate materials"',
+    result_ready:'Materials ready',btn_export:'Word',btn_print:'Print',
+    loader_phrases:[
+      'Analysing topic and audience...','Building lesson structure...',
+      'Defining learning objectives...','Writing theoretical content...',
+      'Designing practical exercises...','Creating knowledge-check quiz...',
+      'Final assembly of materials...',
+    ],
+    toast_saved:'Lecture saved',toast_deleted:'Record deleted',toast_exported:'File downloaded',
+    toast_login:'Welcome back!',toast_logout:'You have signed out',
+    toast_registered:'Account created!',
+  },
+  kz:{
+    auth_login_title:'Кіру',auth_login_sub:'Телефон нөмірі мен құпия сөзді енгізіңіз',
+    auth_reg_title:'Тіркелу',auth_reg_sub:'TeacherAI аккаунтын жасаңыз',
+    auth_phone:'Телефон нөмірі',auth_pass:'Құпия сөз',auth_pass_confirm:'Құпия сөзді қайталаңыз',
+    auth_btn_login:'Кіру',auth_btn_reg:'Тіркелу',
+    auth_no_acc:'Аккаунт жоқ па?',auth_register:'Тіркелу',
+    auth_have_acc:'Аккаунт бар ма?',auth_login_link:'Кіру',
+    login_prompt:'Лекцияларды сақтау және тарихқа қол жеткізу үшін кіріңіз',
+    login_btn:'Кіру / Тіркелу',
+    err_phone_exists:'Бұл нөмір тіркелген',
+    err_wrong_creds:'Телефон нөмірі немесе құпия сөз қате',
+    err_pass_mismatch:'Құпия сөздер сәйкес келмейді',
+    err_fill:'Барлық өрістерді толтырыңыз',
+    err_fields:'Пән мен тақырыпты толтырыңыз',
+    err_api:'Жасау қатесі. Қайтадан көріңіз.',
+    err_auth_req:'Лекция жасау үшін аккаунтқа кіріңіз',
+    hist_title:'Лекция тарихы',
+    hist_empty:'Жасалған лекциялар\nосында пайда болады',
+    topbar_title:'Оқу материалдарын жасаушы',
+    form_section:'Сабақ параметрлері',
+    lbl_subject:'Оқу пәні',lbl_audience:'Аудитория',
+    lbl_topic:'Сабақ тақырыбы',lbl_lang:'Материал тілі',lbl_duration:'Ұзақтығы',
+    ph_subject:'Математика, Тарих, Биология...',
+    ph_audience:'10-сынып, 1-курс студенттері...',
+    ph_topic:'Сабақ тақырыбын егжей-тегжейлі сипаттаңыз...',
+    opt_ru:'Орысша',opt_kz:'Қазақша',opt_en:'Ағылшынша',
+    btn_generate:'Материалдар жасау',
+    ph_title:'Лекцияңыз осында пайда болады',
+    ph_desc:'Сол жақтағы параметрлерді толтырып, «Материалдар жасау» батырмасын басыңыз',
+    result_ready:'Материалдар дайын',btn_export:'Word',btn_print:'Басып шығару',
+    loader_phrases:[
+      'Тақырып пен аудиторияны талдаймыз...','Сабақ құрылымын жасаймыз...',
+      'Оқу мақсаттарын анықтаймыз...','Теориялық блокты жазамыз...',
+      'Практикалық тапсырмалар әзірлейміз...','Тест жасаймыз...',
+      'Материалды жинақтаймыз...',
+    ],
+    toast_saved:'Лекция сақталды',toast_deleted:'Жазба жойылды',toast_exported:'Файл жүктелді',
+    toast_login:'Қош келдіңіз!',toast_logout:'Аккаунттан шықтыңыз',
+    toast_registered:'Аккаунт жасалды!',
+  },
+};
+
+let lang='ru';
+function tr(k){return(T[lang]&&T[lang][k])||k}
+
+function setLang(l){
+  lang=l;
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active',b.textContent.toLowerCase()===l));
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k=el.getAttribute('data-i18n');
+    const v=tr(k);
+    if(el.tagName==='OPTION') el.textContent=v;
+    else el.innerHTML=v.replace(/\n/g,'<br>');
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{
+    el.placeholder=tr(el.getAttribute('data-i18n-ph'));
+  });
+  localStorage.setItem('teacherAI_lang',l);
+  // Re-apply auth modal text if open
+  applyAuthModeText();
+}
+
+// ═══════════════════════════════════════════════════════════
+// Auth state
+// ═══════════════════════════════════════════════════════════
+let currentUser=null; // { id, phone }
+let authMode='login'; // 'login' | 'register'
+
+function loadUser(){
+  try{
+    const s=localStorage.getItem('teacherAI_user');
+    if(s) currentUser=JSON.parse(s);
+  }catch{currentUser=null}
+  renderUserStrip();
+}
+
+function saveUser(u){
+  currentUser=u;
+  localStorage.setItem('teacherAI_user',JSON.stringify(u));
+  renderUserStrip();
+}
+
+function renderUserStrip(){
+  const strip=document.getElementById('userStrip');
+  const prompt=document.getElementById('loginPrompt');
+  if(currentUser){
+    strip.style.display='flex';
+    prompt.style.display='none';
+    document.getElementById('userPhone').textContent=currentUser.phone;
+    document.getElementById('userAvatar').textContent=currentUser.phone.slice(-2);
+    loadUserHistory();
+  } else {
+    strip.style.display='none';
+    prompt.style.display='';
+    clearHistoryUI();
+  }
+}
+
+function logout(){
+  currentUser=null;
+  localStorage.removeItem('teacherAI_user');
+  renderUserStrip();
+  showPlaceholder();
+  showToast(tr('toast_logout'));
+}
+
+// ── Auth Modal ─────────────────────────────────────────────
+function openAuth(){
+  authMode='login';
+  applyAuthModeText();
+  document.getElementById('authPhone').value='';
+  document.getElementById('authPass').value='';
+  document.getElementById('authPassConfirm').value='';
+  hideAuthErr();
+  document.getElementById('authOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('authPhone').focus(),100);
+}
+
+function closeAuth(){
+  document.getElementById('authOverlay').classList.remove('open');
+}
+
+document.getElementById('authOverlay').addEventListener('click',function(e){
+  if(e.target===this) closeAuth();
+});
+
+function toggleAuthMode(){
+  authMode=authMode==='login'?'register':'login';
+  applyAuthModeText();
+  hideAuthErr();
+}
+
+function applyAuthModeText(){
+  const isReg=authMode==='register';
+  document.getElementById('authTitle').textContent=tr(isReg?'auth_reg_title':'auth_login_title');
+  document.getElementById('authSub').textContent=tr(isReg?'auth_reg_sub':'auth_login_sub');
+  document.getElementById('authSubmitLabel').textContent=tr(isReg?'auth_btn_reg':'auth_btn_login');
+  document.getElementById('authPassConfirmWrap').style.display=isReg?'':'none';
+  document.getElementById('authSwitchText').textContent=tr(isReg?'auth_have_acc':'auth_no_acc')+' ';
+  document.getElementById('authSwitchLink').textContent=tr(isReg?'auth_login_link':'auth_register');
+}
+
+function showAuthErr(msg){
+  const el=document.getElementById('authErr');
+  el.textContent=msg;el.classList.add('show');
+}
+function hideAuthErr(){document.getElementById('authErr').classList.remove('show')}
+
+async function submitAuth(){
+  const phone=document.getElementById('authPhone').value.trim();
+  const pass=document.getElementById('authPass').value;
+  const passConfirm=document.getElementById('authPassConfirm').value;
+
+  hideAuthErr();
+  if(!phone||!pass){showAuthErr(tr('err_fill'));return}
+  if(authMode==='register'&&pass!==passConfirm){showAuthErr(tr('err_pass_mismatch'));return}
+
+  const btn=document.getElementById('authSubmitBtn');
+  btn.disabled=true;
+  btn.querySelector('span').textContent='...';
+
+  try{
+    const resp=await fetch('/api/auth',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:authMode,phone,password:pass}),
+    });
+    const data=await resp.json();
+
+    if(!resp.ok){
+      if(data.error==='phone_exists') showAuthErr(tr('err_phone_exists'));
+      else if(data.error==='invalid_credentials') showAuthErr(tr('err_wrong_creds'));
+      else showAuthErr(data.error||'Error');
+      return;
+    }
+
+    saveUser({id:data.id,phone:data.phone});
+    closeAuth();
+    showToast(tr(authMode==='register'?'toast_registered':'toast_login'));
+    loadUserHistory();
+
+  }catch(e){
+    showAuthErr(e.message);
+  }finally{
+    btn.disabled=false;
+    applyAuthModeText();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// History — Supabase via /api/lessons
+// ═══════════════════════════════════════════════════════════
+let activeHistId=null;
+
+async function loadUserHistory(){
+  if(!currentUser) return;
+  try{
+    const resp=await fetch('/api/lessons',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'list',userId:currentUser.id}),
+    });
+    const list=await resp.json();
+    if(Array.isArray(list)) renderHistory(list);
+  }catch(e){console.error('loadHistory',e)}
+}
+
+function clearHistoryUI(){
+  document.querySelectorAll('.hist-item').forEach(e=>e.remove());
+  document.getElementById('histEmpty').style.display='';
+}
+
+function renderHistory(list){
+  const container=document.getElementById('historyList');
+  document.querySelectorAll('.hist-item').forEach(e=>e.remove());
+  const empty=document.getElementById('histEmpty');
+  if(!list||list.length===0){empty.style.display='';return}
+  empty.style.display='none';
+  list.forEach(h=>{
+    const item=document.createElement('button');
+    item.className='hist-item'+(h.id===activeHistId?' active':'');
+    item.dataset.id=h.id;
+    const dateStr=new Date(h.created_at).toLocaleDateString(lang,{day:'numeric',month:'short'});
+    item.innerHTML=`<div class="hist-dot"></div>
+      <div class="hist-info">
+        <div class="hist-title">${esc(h.topic.slice(0,40))}</div>
+        <div class="hist-meta">${esc(h.subject)} · ${dateStr}</div>
+      </div>
+      <button class="hist-del" title="Удалить" onclick="deleteLesson('${h.id}',event)">×</button>`;
+    item.addEventListener('click',()=>openLesson(h.id));
+    container.appendChild(item);
+  });
+}
+
+async function openLesson(id){
+  if(!currentUser) return;
+  activeHistId=id;
+  updateActiveClass();
+  try{
+    const resp=await fetch('/api/lessons',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'get',userId:currentUser.id,lessonId:id}),
+    });
+    const h=await resp.json();
+    if(h&&h.content_html){
+      document.getElementById('subject').value=h.subject||'';
+      document.getElementById('audience').value=h.audience||'';
+      document.getElementById('topic').value=h.topic||'';
+      showResult(h.content_html,h.topic);
+    }
+  }catch(e){console.error('openLesson',e)}
+}
+
+async function deleteLesson(id,ev){
+  ev.stopPropagation();
+  if(!currentUser) return;
+  try{
+    await fetch('/api/lessons',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'delete',userId:currentUser.id,lessonId:id}),
+    });
+    if(activeHistId===id) showPlaceholder();
+    await loadUserHistory();
+    showToast(tr('toast_deleted'));
+  }catch(e){console.error('deleteLesson',e)}
+}
+
+function updateActiveClass(){
+  document.querySelectorAll('.hist-item').forEach(el=>{
+    el.classList.toggle('active',el.dataset.id===activeHistId);
+  });
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+// ═══════════════════════════════════════════════════════════
+// UI states
+// ═══════════════════════════════════════════════════════════
+function showPlaceholder(){
+  document.getElementById('placeholder').style.display='';
+  document.getElementById('loader').style.display='none';
+  document.getElementById('resultWrap').style.display='none';
+  activeHistId=null;updateActiveClass();
+}
+function showLoader(){
+  document.getElementById('placeholder').style.display='none';
+  document.getElementById('loader').style.display='flex';
+  document.getElementById('resultWrap').style.display='none';
+}
+function showResult(html,topicLabel){
+  document.getElementById('placeholder').style.display='none';
+  document.getElementById('loader').style.display='none';
+  document.getElementById('resultWrap').style.display='flex';
+  document.getElementById('lessonDoc').innerHTML=html;
+  if(topicLabel) document.getElementById('resultLabel').textContent=topicLabel.slice(0,60);
+}
+
+// ═══════════════════════════════════════════════════════════
+// Loader phrases
+// ═══════════════════════════════════════════════════════════
+let phraseTimer=null;
+function startPhrases(){
+  const el=document.getElementById('loaderPhrase');
+  const phrases=tr('loader_phrases');
+  let i=0;el.textContent=phrases[0];
+  phraseTimer=setInterval(()=>{
+    i=(i+1)%phrases.length;
+    el.style.opacity='0';
+    setTimeout(()=>{el.textContent=phrases[i];el.style.opacity='1'},400);
+  },2800);
+}
+function stopPhrases(){clearInterval(phraseTimer)}
+
+// ═══════════════════════════════════════════════════════════
+// Prompt builder
+// ═══════════════════════════════════════════════════════════
+function buildPrompt(subject,audience,topic,contentLang,duration){
+  const langName={ru:'русском',en:'английском',kz:'казахском'}[contentLang]||'русском';
+  return `Ты — опытный методист и преподаватель с 20-летним стажем. Твоя задача: создать профессиональный полный методический пакет для одного занятия.
+
+ВХОДНЫЕ ДАННЫЕ:
+- Предмет: ${subject}
+- Аудитория: ${audience}
+- Тема: ${topic}
+- Продолжительность занятия: ${duration} минут
+- Язык материала: ${langName}
+
+ВАЖНО: Весь текст ответа (включая заголовки, описания, задания, тест) пиши на ${langName} языке. Оформляй ответ строго в HTML без markdown-блоков и без тегов \`\`\`.
+
+СТРУКТУРА ОТВЕТА (HTML):
+
+<h1>[Название темы]</h1>
+
+<h2><span class="sec-icon">🎯</span> Цели и планируемые результаты</h2>
+Перечисли 3–4 конкретные образовательные цели в формате «Студент сможет / научится / поймёт». Укажи предметные, метапредметные и личностные результаты.
+
+<h2><span class="sec-icon">🗺️</span> Технологическая карта занятия</h2>
+Поминутный план занятия на ${duration} минут. Обязательные этапы: организационный момент, актуализация знаний, изучение нового материала, закрепление, практика, рефлексия.
+
+<h2><span class="sec-icon">🧲</span> Мотивационный крючок</h2>
+Яркое нестандартное начало занятия (парадокс, реальный кейс, провокационный вопрос). Подробный сценарий.
+
+<h2><span class="sec-icon">📚</span> Теоретический блок</h2>
+Ключевой теоретический материал: понятия, концепции, принципы. Используй аналогии и примеры из жизни. Структурируй через <h3>-подзаголовки.
+
+<h2><span class="sec-icon">💡</span> Разбор ключевых концепций</h2>
+2–3 самых важных аспекта темы. Для каждого: почему важно, наглядный пример, типичные ошибки понимания.
+
+<h2><span class="sec-icon">🔬</span> Практическая работа</h2>
+3 задания нарастающей сложности (базовый / средний / продвинутый). Для каждого: цель, инструкции, форма работы, критерии оценки.
+
+<h2><span class="sec-icon">✅</span> Тест для проверки знаний</h2>
+6 вопросов разного типа: 4 вопроса с вариантами ответа (с указанием правильного), 1 открытый вопрос, 1 ситуативная задача.
+
+<h2><span class="sec-icon">💬</span> Рефлексия и домашнее задание</h2>
+Техника рефлексии с инструкцией. Домашнее задание: обязательное и дополнительное.
+
+<h2><span class="sec-icon">📎</span> Дополнительные ресурсы</h2>
+3–5 источников для углублённого изучения (книги, статьи, видео, курсы).`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// Generate
+// ═══════════════════════════════════════════════════════════
+async function generateLesson(){
+  if(!currentUser){showToast(tr('err_auth_req'));openAuth();return}
+
+  const subject=document.getElementById('subject').value.trim();
+  const audience=document.getElementById('audience').value.trim();
+  const topic=document.getElementById('topic').value.trim();
+  const contentLang=document.getElementById('contentLang').value;
+  const duration=document.getElementById('duration').value;
+
+  if(!subject||!topic){showToast(tr('err_fields'));return}
+
+  const btn=document.getElementById('generateBtn');
+  btn.disabled=true;
+  showLoader();startPhrases();
+
+  try{
+    // 1. Generate via Gemini
+    const genResp=await fetch('/api/generate',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{parts:[{text:buildPrompt(subject,audience,topic,contentLang,duration)}]}]}),
+    });
+    const genData=await genResp.json();
+    if(genData.error) throw new Error(genData.error.message||'Gemini error');
+
+    const raw=genData.candidates[0].content.parts[0].text;
+    const html=raw.replace(/```html|```/g,'').trim();
+
+    // 2. Save to Supabase
+    const saveResp=await fetch('/api/lessons',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        action:'save',userId:currentUser.id,
+        subject,audience,topic,content_html:html,
+      }),
+    });
+    const saved=await saveResp.json();
+
+    // 3. Show result
+    activeHistId=saved.id||null;
+    showResult(html,topic);
+    showToast(tr('toast_saved'));
+    await loadUserHistory();
+
+  }catch(err){
+    console.error(err);
+    showToast(tr('err_api'));
+    showPlaceholder();
+  }finally{
+    stopPhrases();
+    btn.disabled=false;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// Export Word
+// ═══════════════════════════════════════════════════════════
+function exportWord(){
+  const inner=document.getElementById('lessonDoc').innerHTML;
+  const styles=`body{font-family:Arial,sans-serif;font-size:12pt;line-height:1.6;color:#111;margin:2cm}
+h1{font-size:18pt;font-weight:bold;margin-bottom:6pt}
+h2{font-size:14pt;font-weight:bold;margin-top:16pt;border-bottom:1pt solid #ccc;padding-bottom:4pt}
+h3{font-size:12pt;font-weight:bold;color:#3a22c2;margin-top:10pt}
+.sec-icon{display:none}p,li{margin-bottom:6pt}ul,ol{margin-left:18pt}strong{font-weight:bold}`;
+  const docHtml=`<html xmlns:o="urn:schemas-microsoft-com:office:office"
+xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><style>${styles}</style></head><body>${inner}</body></html>`;
+  const a=document.createElement('a');
+  a.href='data:application/vnd.ms-word;charset=utf-8,'+encodeURIComponent(docHtml);
+  a.download='Lesson_TeacherAI.doc';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  showToast(tr('toast_exported'));
+}
+
+// ═══════════════════════════════════════════════════════════
+// Toast
+// ═══════════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+// ═══════════════════════════════════════════════════════════
+// Init
+// ═══════════════════════════════════════════════════════════
+(function init(){
+  const l=localStorage.getItem('teacherAI_lang')||'ru';
+  setLang(l);
+  loadUser();
+})();
+</script>
+</body>
+</html>
