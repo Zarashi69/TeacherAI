@@ -20,6 +20,19 @@ async function sb(path, options = {}) {
   catch { return { ok: false, status: res.status, data: { error: text } }; }
 }
 
+function normalizePhone(phone) {
+  if (!phone) return '';
+  let digits = String(phone).replace(/[^\d+]/g, '');
+  if (digits.startsWith('+')) {
+    digits = '+' + digits.slice(1).replace(/\D/g, '');
+  } else {
+    digits = digits.replace(/\D/g, '');
+  }
+  if (digits.startsWith('8')) return '+7' + digits.slice(1);
+  if (digits.startsWith('7')) return '+' + digits;
+  return digits;
+}
+
 async function sha256hex(str) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
@@ -46,7 +59,7 @@ export default async function handler(req, res) {
   if (!action || !phone || !password)
     return res.status(400).json({ error: 'action, phone and password are required' });
 
-  const cleanPhone = phone.trim();
+  const cleanPhone = normalizePhone(phone);
 
   // ── REGISTER ──────────────────────────────────────────────
   if (action === 'register') {
@@ -65,12 +78,12 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'register_failed', detail: insert.data });
 
     const user = Array.isArray(insert.data) ? insert.data[0] : insert.data;
-    return res.status(200).json({ id: user.id, phone: user.phone });
+    return res.status(200).json({ id: user.id, phone: user.phone, name: user.name || null });
   }
 
   // ── LOGIN ─────────────────────────────────────────────────
   if (action === 'login') {
-    const find = await sb(`/clients?phone=eq.${encodeURIComponent(cleanPhone)}&select=id,phone,password`);
+    const find = await sb(`/clients?phone=eq.${encodeURIComponent(cleanPhone)}&select=*`);
     if (!find.ok || !Array.isArray(find.data) || find.data.length === 0)
       return res.status(401).json({ error: 'invalid_credentials' });
 
@@ -79,7 +92,7 @@ export default async function handler(req, res) {
     if (!valid)
       return res.status(401).json({ error: 'invalid_credentials' });
 
-    return res.status(200).json({ id: user.id, phone: user.phone });
+    return res.status(200).json({ id: user.id, phone: user.phone, name: user.name || null });
   }
 
   return res.status(400).json({ error: 'Unknown action' });

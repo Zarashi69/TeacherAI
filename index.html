@@ -20,6 +20,16 @@
   --shadow-lg:0 12px 40px rgba(91,61,232,.15),0 4px 8px rgba(0,0,0,.06);
   --font-head:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;
 }
+body.dark{
+  --ink:#f4f5ff;--ink2:#d1d4ff;--ink3:#9ca0c8;
+  --surface:#11131a;--surface2:#161a2a;--surface3:#212741;
+  --accent:#7c89ff;--accent2:#a09cff;--accent-soft:rgba(124,137,255,.15);--accent-text:#c0c7ff;
+  --border:#2a3146;--danger:#f87171;--danger-soft:rgba(248,113,113,.12);
+  --shadow-sm:0 1px 3px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.28);
+  --shadow-md:0 4px 16px rgba(0,0,0,.35),0 2px 4px rgba(0,0,0,.25);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.38),0 4px 8px rgba(0,0,0,.28);
+  background:#11131a;color:#f4f5ff;
+}
 html{font-size:16px;-webkit-font-smoothing:antialiased}
 body{font-family:var(--font-body);background:var(--surface2);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
 
@@ -123,9 +133,11 @@ body{font-family:var(--font-body);background:var(--surface2);color:var(--ink);mi
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
 .topbar{
   background:var(--surface);border-bottom:1px solid var(--border);
-  padding:14px 28px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+  padding:14px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;flex-shrink:0;
 }
 .topbar-title{font-family:var(--font-head);font-size:14px;font-weight:700;color:var(--ink2);letter-spacing:.02em}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.theme-toggle{min-width:44px;height:44px;padding:0 12px;font-size:15px;border-radius:999px}
 .topbar-badge{
   font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
   padding:4px 12px;background:var(--accent-soft);color:var(--accent-text);border-radius:999px;
@@ -275,10 +287,12 @@ body{font-family:var(--font-body);background:var(--surface2);color:var(--ink);mi
 @media(max-width:900px){
   .sidebar{display:none}
   .content-area{grid-template-columns:1fr;grid-template-rows:auto 1fr}
-  .form-panel{border-right:none;border-bottom:1px solid var(--border);max-height:55vh}
-  .output-panel{min-height:380px}
+  .form-panel{border-right:none;border-bottom:1px solid var(--border);max-height:none;min-height:320px}
+  .output-panel{min-height:420px}
+  .result-toolbar{flex-wrap:wrap;gap:10px}
+  .result-toolbar .toolbar-btn{flex:1;min-width:110px}
 }
-@media(max-width:600px){.topbar{padding:12px 16px}.result-content{padding:20px 16px}}
+@media(max-width:600px){.topbar{padding:12px 16px}.result-content{padding:20px 16px}.form-panel{padding:18px 16px}.theme-toggle{min-width:40px;height:40px;font-size:14px}}
 
 /* ── Toast ──────────────────────────────────── */
 .toast{
@@ -382,7 +396,10 @@ body{font-family:var(--font-body);background:var(--surface2);color:var(--ink);mi
   <div class="main">
     <div class="topbar">
       <span class="topbar-title" data-i18n="topbar_title">Конструктор учебных материалов</span>
-      <span class="topbar-badge">Gemini 2.5 Flash</span>
+      <div class="topbar-actions">
+        <button class="toolbar-btn theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+        <span class="topbar-badge">Gemini 2.5 Flash</span>
+      </div>
     </div>
 
     <div class="content-area">
@@ -615,10 +632,52 @@ function setLang(l){
 }
 
 // ═══════════════════════════════════════════════════════════
+// Theme & helpers
+// ═══════════════════════════════════════════════════════════
+let currentUser=null; // { id, phone, name }
+let authMode='login'; // 'login' | 'register'
+let theme='light';
+
+function normalizePhone(phone){
+  if(!phone) return '';
+  let digits = String(phone).replace(/[^\d+]/g,'');
+  if(digits.startsWith('+')){
+    digits = '+' + digits.slice(1).replace(/\D/g,'');
+  } else {
+    digits = digits.replace(/\D/g,'');
+  }
+  if(digits.startsWith('8')) return '+7' + digits.slice(1);
+  if(digits.startsWith('7')) return '+' + digits;
+  return digits;
+}
+
+function formatUserDisplayName(user){
+  if(user?.name && user.name.trim()) return user.name.trim();
+  return user?.phone || 'Пользователь';
+}
+
+function formatUserAvatar(user){
+  if(user?.name){
+    const parts = user.name.trim().split(/\s+/);
+    if(parts.length===1) return parts[0].slice(0,2).toUpperCase();
+    return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
+  }
+  return user?.phone?.slice(-2) || '?';
+}
+
+function setTheme(t){
+  theme = t === 'dark' ? 'dark' : 'light';
+  document.body.classList.toggle('dark', theme === 'dark');
+  const btn = document.getElementById('themeToggle');
+  if(btn) btn.textContent = theme === 'dark' ? '☀' : '🌙';
+  localStorage.setItem('teacherAI_theme', theme);
+}
+
+function toggleTheme(){ setTheme(theme === 'dark' ? 'light' : 'dark'); }
+
+// ═══════════════════════════════════════════════════════════
 // Auth state
 // ═══════════════════════════════════════════════════════════
-let currentUser=null; // { id, phone }
-let authMode='login'; // 'login' | 'register'
 
 function loadUser(){
   try{
@@ -640,8 +699,8 @@ function renderUserStrip(){
   if(currentUser){
     strip.style.display='flex';
     prompt.style.display='none';
-    document.getElementById('userPhone').textContent=currentUser.phone;
-    document.getElementById('userAvatar').textContent=currentUser.phone.slice(-2);
+    document.getElementById('userPhone').textContent=formatUserDisplayName(currentUser);
+    document.getElementById('userAvatar').textContent=formatUserAvatar(currentUser);
     loadUserHistory();
   } else {
     strip.style.display='none';
@@ -701,7 +760,7 @@ function showAuthErr(msg){
 function hideAuthErr(){document.getElementById('authErr').classList.remove('show')}
 
 async function submitAuth(){
-  const phone=document.getElementById('authPhone').value.trim();
+  const phone=normalizePhone(document.getElementById('authPhone').value);
   const pass=document.getElementById('authPass').value;
   const passConfirm=document.getElementById('authPassConfirm').value;
 
@@ -728,7 +787,7 @@ async function submitAuth(){
       return;
     }
 
-    saveUser({id:data.id,phone:data.phone});
+    saveUser({id:data.id,phone:data.phone,name:data.name});
     closeAuth();
     showToast(tr(authMode==='register'?'toast_registered':'toast_login'));
     loadUserHistory();
@@ -1010,6 +1069,8 @@ function showToast(msg){
 (function init(){
   const l=localStorage.getItem('teacherAI_lang')||'ru';
   setLang(l);
+  const savedTheme=localStorage.getItem('teacherAI_theme')||'light';
+  setTheme(savedTheme);
   loadUser();
 })();
 </script>
