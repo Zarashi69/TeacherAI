@@ -54,7 +54,7 @@ async function verifyPassword(password, stored) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { action, phone, password } = req.body || {};
+  const { action, phone, password, name } = req.body || {};
 
   if (!action || !phone || !password)
     return res.status(400).json({ error: 'action, phone and password are required' });
@@ -63,6 +63,8 @@ export default async function handler(req, res) {
 
   // ── REGISTER ──────────────────────────────────────────────
   if (action === 'register') {
+    if (!name || !name.trim())
+      return res.status(400).json({ error: 'name is required' });
     // Check if phone already exists
     const check = await sb(`/clients?phone=eq.${encodeURIComponent(cleanPhone)}&select=id`);
     if (check.ok && Array.isArray(check.data) && check.data.length > 0)
@@ -71,7 +73,7 @@ export default async function handler(req, res) {
     const hashed = await hashPassword(password);
     const insert = await sb('/clients', {
       method: 'POST',
-      body: JSON.stringify({ phone: cleanPhone, password: hashed }),
+      body: JSON.stringify({ phone: cleanPhone, password: hashed, name: name.trim() }),
     });
 
     if (!insert.ok)

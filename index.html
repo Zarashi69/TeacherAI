@@ -293,8 +293,25 @@ body{font-family:var(--font-body);background:var(--surface2);color:var(--ink);mi
   .output-panel{min-height:420px}
   .result-toolbar{flex-wrap:wrap;gap:10px}
   .result-toolbar .toolbar-btn{flex:1;min-width:110px}
+  .topbar{padding:12px 16px;gap:8px}
+  .topbar-logo{display:flex !important}
+  .topbar-title{font-size:12px;flex:1;min-width:0}
+  .topbar-badge{font-size:10px;padding:3px 8px}
+  .theme-toggle{min-width:36px;height:36px;font-size:13px}
 }
-@media(max-width:600px){.topbar{padding:12px 16px}.result-content{padding:20px 16px}.form-panel{padding:18px 16px}.theme-toggle{min-width:40px;height:40px;font-size:14px}}
+@media(max-width:600px){
+  .topbar{padding:10px 12px}.result-content{padding:20px 16px}.form-panel{padding:16px 12px}.theme-toggle{min-width:36px;height:36px;font-size:13px}
+  .topbar-left{gap:8px}
+  .topbar-logo-icon{width:24px;height:24px;border-radius:6px}
+  .topbar-logo-icon svg{width:14px;height:14px}
+  .topbar-logo-text{font-size:12px}
+  .topbar-title{font-size:11px}
+  .topbar-actions{gap:6px}
+  .topbar-controls{gap:6px}
+  .lang-switcher{gap:3px}
+  .lang-btn{font-size:10px;padding:4px 3px}
+  .topbar-badge{display:none}
+}
 
 /* ── Toast ──────────────────────────────────── */
 .toast{
@@ -331,6 +348,10 @@ body{font-family:var(--font-body);background:var(--surface2);color:var(--ink);mi
       <label data-i18n="auth_phone">Номер телефона</label>
       <input type="tel" id="authPhone" placeholder="+7 700 000 0000"/>
     </div>
+    <div class="modal-field" id="authNameWrap" style="display:none">
+      <label data-i18n="auth_name">Имя</label>
+      <input type="text" id="authName" placeholder="Ваше имя"/>
+    </div>
     <div class="modal-field">
       <label data-i18n="auth_pass">Пароль</label>
       <input type="password" id="authPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')submitAuth()"/>
@@ -347,6 +368,28 @@ body{font-family:var(--font-body);background:var(--surface2);color:var(--ink);mi
       <span id="authSwitchText" data-i18n="auth_no_acc">Нет аккаунта?</span>
       <a onclick="toggleAuthMode()" id="authSwitchLink" data-i18n="auth_register">Зарегистрироваться</a>
     </div>
+  </div>
+</div>
+
+<!-- ── Name Completion Modal ──────────────────────── -->
+<div class="modal-overlay" id="nameCompletionOverlay">
+  <div class="modal">
+    <div class="modal-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      </div>
+      <span class="logo-text">Teacher<span>AI</span></span>
+    </div>
+    <h2 id="nameCompTitle" data-i18n="name_complete_title">Заполните профиль</h2>
+    <p class="modal-sub" id="nameCompSub" data-i18n="name_complete_sub">Укажите ваше имя для профиля</p>
+    <div class="modal-field">
+      <label data-i18n="auth_name">Имя</label>
+      <input type="text" id="nameCompletionInput" placeholder="Ваше имя" onkeydown="if(event.key==='Enter')submitNameCompletion()"/>
+    </div>
+    <div class="modal-err" id="nameCompErr"></div>
+    <button class="modal-submit" id="nameCompBtn" onclick="submitNameCompletion()">
+      <span id="nameCompLabel" data-i18n="btn_save">Сохранить</span>
+    </button>
   </div>
 </div>
 
@@ -397,7 +440,15 @@ body{font-family:var(--font-body);background:var(--surface2);color:var(--ink);mi
   <!-- Main -->
   <div class="main">
     <div class="topbar">
-      <span class="topbar-title" data-i18n="topbar_title">Конструктор учебных материалов</span>
+      <div class="topbar-left">
+        <div class="topbar-logo" style="display:none" id="topbarLogo">
+          <div class="topbar-logo-icon">
+            <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          </div>
+          <span class="topbar-logo-text">Teacher<span>AI</span></span>
+        </div>
+        <span class="topbar-title" data-i18n="topbar_title">Конструктор учебных материалов</span>
+      </div>
       <div class="topbar-actions">
         <div class="topbar-controls">
           <button class="toolbar-btn" id="topbarAuthBtn" onclick="topbarAuthAction()"></button>
@@ -502,7 +553,7 @@ const T={
   ru:{
     auth_login_title:'Войти в аккаунт',auth_login_sub:'Введите номер телефона и пароль',
     auth_reg_title:'Регистрация',auth_reg_sub:'Создайте аккаунт TeacherAI',
-    auth_phone:'Номер телефона',auth_pass:'Пароль',auth_pass_confirm:'Повторите пароль',
+    auth_phone:'Номер телефона',auth_name:'Имя',auth_pass:'Пароль',auth_pass_confirm:'Повторите пароль',
     auth_btn_login:'Войти',auth_btn_reg:'Зарегистрироваться',
     auth_no_acc:'Нет аккаунта?',auth_register:'Зарегистрироваться',
     auth_have_acc:'Уже есть аккаунт?',auth_login_link:'Войти',
@@ -538,12 +589,14 @@ const T={
     toast_saved:'Лекция сохранена',toast_deleted:'Запись удалена',toast_exported:'Файл скачан',
     toast_login:'Добро пожаловать!',toast_logout:'Вы вышли из аккаунта',
     btn_logout:'Выйти',btn_login_short:'Войти',
+    name_complete_title:'Заполните профиль',name_complete_sub:'Укажите ваше имя для профиля',
+    btn_save:'Сохранить',
     toast_registered:'Аккаунт создан!',
   },
   en:{
     auth_login_title:'Sign in',auth_login_sub:'Enter your phone number and password',
     auth_reg_title:'Create account',auth_reg_sub:'Join TeacherAI',
-    auth_phone:'Phone number',auth_pass:'Password',auth_pass_confirm:'Confirm password',
+    auth_phone:'Phone number',auth_name:'Full name',auth_pass:'Password',auth_pass_confirm:'Confirm password',
     auth_btn_login:'Sign in',auth_btn_reg:'Create account',
     auth_no_acc:"Don't have an account?",auth_register:'Sign up',
     auth_have_acc:'Already have an account?',auth_login_link:'Sign in',
@@ -579,12 +632,14 @@ const T={
     toast_saved:'Lecture saved',toast_deleted:'Record deleted',toast_exported:'File downloaded',
     toast_login:'Welcome back!',toast_logout:'You have signed out',
     btn_logout:'Sign out',btn_login_short:'Sign in',
+    name_complete_title:'Complete profile',name_complete_sub:'Please enter your name',
+    btn_save:'Save',
     toast_registered:'Account created!',
   },
   kz:{
     auth_login_title:'Кіру',auth_login_sub:'Телефон нөмірі мен құпия сөзді енгізіңіз',
     auth_reg_title:'Тіркелу',auth_reg_sub:'TeacherAI аккаунтын жасаңыз',
-    auth_phone:'Телефон нөмірі',auth_pass:'Құпия сөз',auth_pass_confirm:'Құпия сөзді қайталаңыз',
+    auth_phone:'Телефон нөмірі',auth_name:'Аты-жөні',auth_pass:'Құпия сөз',auth_pass_confirm:'Құпия сөзді қайталаңыз',
     auth_btn_login:'Кіру',auth_btn_reg:'Тіркелу',
     auth_no_acc:'Аккаунт жоқ па?',auth_register:'Тіркелу',
     auth_have_acc:'Аккаунт бар ма?',auth_login_link:'Кіру',
@@ -620,6 +675,8 @@ const T={
     toast_saved:'Лекция сақталды',toast_deleted:'Жазба жойылды',toast_exported:'Файл жүктелді',
     toast_login:'Қош келдіңіз!',toast_logout:'Аккаунттан шықтыңыз',
     btn_logout:'Шығу',btn_login_short:'Кіру',
+    name_complete_title:'Профильді толықтау',name_complete_sub:'Өтінем атыңызды енгізіңіз',
+    btn_save:'Сохранить',
     toast_registered:'Аккаунт жасалды!',
   },
 };
@@ -682,12 +739,67 @@ function formatUserAvatar(user){
 function updateTopbarAuthButton(){
   const btn=document.getElementById('topbarAuthBtn');
   if(!btn) return;
-  btn.textContent=currentUser ? tr('btn_logout') : tr('btn_login_short');
+  btn.textContent=currentUser ? (formatUserDisplayName(currentUser).split(' ')[0] || tr('btn_logout')) : tr('btn_login_short');
+  const logoBtn = document.getElementById('topbarLogo');
+  if(logoBtn) logoBtn.style.display = currentUser ? 'none' : 'flex';
 }
 
-function topbarAuthAction(){
-  if(currentUser) logout(); else openAuth();
+function showNameCompletionModal(){
+  document.getElementById('nameCompletionInput').value='';
+  document.getElementById('nameCompErr').textContent='';
+  document.getElementById('nameCompErr').classList.remove('show');
+  document.getElementById('nameCompletionOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('nameCompletionInput').focus(),100);
 }
+
+function closeNameCompletionModal(){
+  document.getElementById('nameCompletionOverlay').classList.remove('open');
+}
+
+async function submitNameCompletion(){
+  const name = document.getElementById('nameCompletionInput').value.trim();
+  const err = document.getElementById('nameCompErr');
+  
+  if(!name){
+    err.textContent=tr('err_fill');
+    err.classList.add('show');
+    return;
+  }
+  
+  if(!currentUser) return;
+  
+  const btn = document.getElementById('nameCompBtn');
+  btn.disabled=true;
+  
+  try{
+    // Update via Supabase - direct call
+    const resp = await fetch('/api/lessons',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'updateUserName',userId:currentUser.id,name}),
+    });
+    const data = await resp.json();
+    
+    if(!resp.ok) throw new Error(data.error||'Update failed');
+    
+    // Update local state
+    currentUser.name = name;
+    localStorage.setItem('teacherAI_user',JSON.stringify(currentUser));
+    renderUserStrip();
+    updateTopbarAuthButton();
+    closeNameCompletionModal();
+    showToast(tr('toast_saved'));
+  }catch(e){
+    err.textContent=e.message;
+    err.classList.add('show');
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+document.getElementById('nameCompletionOverlay').addEventListener('click',function(e){
+  if(e.target===this) closeNameCompletionModal();
+});
 
 function setTheme(t){
   theme = t === 'dark' ? 'dark' : 'light';
@@ -718,6 +830,10 @@ function saveUser(u){
   updateTopbarAuthButton();
 }
 
+function topbarAuthAction(){
+  if(currentUser) logout(); else openAuth();
+}
+
 function renderUserStrip(){
   const strip=document.getElementById('userStrip');
   const prompt=document.getElementById('loginPrompt');
@@ -726,6 +842,10 @@ function renderUserStrip(){
     prompt.style.display='none';
     document.getElementById('userPhone').textContent=formatUserDisplayName(currentUser);
     document.getElementById('userAvatar').textContent=formatUserAvatar(currentUser);
+    // Check if name is empty and show completion modal
+    if(!currentUser.name || !currentUser.name.trim()){
+      setTimeout(()=>showNameCompletionModal(),500);
+    }
     loadUserHistory();
   } else {
     strip.style.display='none';
@@ -748,6 +868,7 @@ function openAuth(){
   authMode='login';
   applyAuthModeText();
   document.getElementById('authPhone').value='';
+  document.getElementById('authName').value='';
   document.getElementById('authPass').value='';
   document.getElementById('authPassConfirm').value='';
   hideAuthErr();
@@ -774,6 +895,7 @@ function applyAuthModeText(){
   document.getElementById('authTitle').textContent=tr(isReg?'auth_reg_title':'auth_login_title');
   document.getElementById('authSub').textContent=tr(isReg?'auth_reg_sub':'auth_login_sub');
   document.getElementById('authSubmitLabel').textContent=tr(isReg?'auth_btn_reg':'auth_btn_login');
+  document.getElementById('authNameWrap').style.display=isReg?'':'none';
   document.getElementById('authPassConfirmWrap').style.display=isReg?'':'none';
   document.getElementById('authSwitchText').textContent=tr(isReg?'auth_have_acc':'auth_no_acc')+' ';
   document.getElementById('authSwitchLink').textContent=tr(isReg?'auth_login_link':'auth_register');
@@ -787,12 +909,13 @@ function hideAuthErr(){document.getElementById('authErr').classList.remove('show
 
 async function submitAuth(){
   const phone=normalizePhone(document.getElementById('authPhone').value);
+  const name=document.getElementById('authName').value.trim();
   const pass=document.getElementById('authPass').value;
   const passConfirm=document.getElementById('authPassConfirm').value;
 
   hideAuthErr();
   if(!phone||!pass){showAuthErr(tr('err_fill'));return}
-  if(authMode==='register'&&pass!==passConfirm){showAuthErr(tr('err_pass_mismatch'));return}
+  if(authMode==='register'&&(!name||pass!==passConfirm)){showAuthErr(tr(pass!==passConfirm?'err_pass_mismatch':'err_fill'));return}
 
   const btn=document.getElementById('authSubmitBtn');
   btn.disabled=true;
@@ -802,7 +925,7 @@ async function submitAuth(){
     const resp=await fetch('/api/auth',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action:authMode,phone,password:pass}),
+      body:JSON.stringify({action:authMode,phone,password:pass,...(authMode==='register'?{name}:{})}),
     });
     const data=await resp.json();
 

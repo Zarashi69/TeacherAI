@@ -93,5 +93,25 @@ export default async function handler(req, res) {
     return res.status(200).json({ deleted: true });
   }
 
+  // ── UPDATE USER NAME ──────────────────────────────────────
+  if (action === 'updateUserName') {
+    const { name } = req.body || {};
+    if (!name || !name.trim())
+      return res.status(400).json({ error: 'name is required' });
+
+    const update = await sb(
+      `/clients?id=eq.${userId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ name: name.trim() }),
+      }
+    );
+
+    if (!update.ok)
+      return res.status(500).json({ error: 'update_failed', detail: update.data });
+
+    return res.status(200).json({ success: true, name: name.trim() });
+  }
+
   return res.status(400).json({ error: 'Unknown action' });
 }
