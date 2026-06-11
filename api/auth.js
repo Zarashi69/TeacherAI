@@ -83,11 +83,22 @@ export default async function handler(req, res) {
 
   // ── LOGIN ─────────────────────────────────────────────────
   if (action === 'login') {
-    const find = await sb(`/clients?phone=eq.${encodeURIComponent(cleanPhone)}&select=*`);
-    if (!find.ok || !Array.isArray(find.data) || find.data.length === 0)
+    let find = await sb(`/clients?phone=eq.${encodeURIComponent(cleanPhone)}&select=*`);
+    let user = null;
+    if (find.ok && Array.isArray(find.data) && find.data.length > 0) {
+      user = find.data[0];
+    }
+
+    if (!user) {
+      const all = await sb('/clients?select=*');
+      if (all.ok && Array.isArray(all.data)) {
+        user = all.data.find(u => normalizePhone(u.phone) === cleanPhone);
+      }
+    }
+
+    if (!user)
       return res.status(401).json({ error: 'invalid_credentials' });
 
-    const user = find.data[0];
     const valid = await verifyPassword(password, user.password);
     if (!valid)
       return res.status(401).json({ error: 'invalid_credentials' });

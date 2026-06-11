@@ -137,6 +137,8 @@ body{font-family:var(--font-body);background:var(--surface2);color:var(--ink);mi
 }
 .topbar-title{font-family:var(--font-head);font-size:14px;font-weight:700;color:var(--ink2);letter-spacing:.02em}
 .topbar-actions{display:flex;align-items:center;gap:10px}
+.topbar-controls{display:flex;align-items:center;gap:8px}
+.topbar-lang-switcher{display:flex;gap:5px}
 .theme-toggle{min-width:44px;height:44px;padding:0 12px;font-size:15px;border-radius:999px}
 .topbar-badge{
   font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
@@ -397,6 +399,14 @@ body{font-family:var(--font-body);background:var(--surface2);color:var(--ink);mi
     <div class="topbar">
       <span class="topbar-title" data-i18n="topbar_title">Конструктор учебных материалов</span>
       <div class="topbar-actions">
+        <div class="topbar-controls">
+          <button class="toolbar-btn" id="topbarAuthBtn" onclick="topbarAuthAction()"></button>
+          <div class="lang-switcher topbar-lang-switcher">
+            <button class="lang-btn active" onclick="setLang('ru')">RU</button>
+            <button class="lang-btn" onclick="setLang('en')">EN</button>
+            <button class="lang-btn" onclick="setLang('kz')">KZ</button>
+          </div>
+        </div>
         <button class="toolbar-btn theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
         <span class="topbar-badge">Gemini 2.5 Flash</span>
       </div>
@@ -527,6 +537,7 @@ const T={
     ],
     toast_saved:'Лекция сохранена',toast_deleted:'Запись удалена',toast_exported:'Файл скачан',
     toast_login:'Добро пожаловать!',toast_logout:'Вы вышли из аккаунта',
+    btn_logout:'Выйти',btn_login_short:'Войти',
     toast_registered:'Аккаунт создан!',
   },
   en:{
@@ -567,6 +578,7 @@ const T={
     ],
     toast_saved:'Lecture saved',toast_deleted:'Record deleted',toast_exported:'File downloaded',
     toast_login:'Welcome back!',toast_logout:'You have signed out',
+    btn_logout:'Sign out',btn_login_short:'Sign in',
     toast_registered:'Account created!',
   },
   kz:{
@@ -607,6 +619,7 @@ const T={
     ],
     toast_saved:'Лекция сақталды',toast_deleted:'Жазба жойылды',toast_exported:'Файл жүктелді',
     toast_login:'Қош келдіңіз!',toast_logout:'Аккаунттан шықтыңыз',
+    btn_logout:'Шығу',btn_login_short:'Кіру',
     toast_registered:'Аккаунт жасалды!',
   },
 };
@@ -629,6 +642,7 @@ function setLang(l){
   localStorage.setItem('teacherAI_lang',l);
   // Re-apply auth modal text if open
   applyAuthModeText();
+  updateTopbarAuthButton();
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -665,6 +679,16 @@ function formatUserAvatar(user){
   return user?.phone?.slice(-2) || '?';
 }
 
+function updateTopbarAuthButton(){
+  const btn=document.getElementById('topbarAuthBtn');
+  if(!btn) return;
+  btn.textContent=currentUser ? tr('btn_logout') : tr('btn_login_short');
+}
+
+function topbarAuthAction(){
+  if(currentUser) logout(); else openAuth();
+}
+
 function setTheme(t){
   theme = t === 'dark' ? 'dark' : 'light';
   document.body.classList.toggle('dark', theme === 'dark');
@@ -691,6 +715,7 @@ function saveUser(u){
   currentUser=u;
   localStorage.setItem('teacherAI_user',JSON.stringify(u));
   renderUserStrip();
+  updateTopbarAuthButton();
 }
 
 function renderUserStrip(){
@@ -713,6 +738,7 @@ function logout(){
   currentUser=null;
   localStorage.removeItem('teacherAI_user');
   renderUserStrip();
+  updateTopbarAuthButton();
   showPlaceholder();
   showToast(tr('toast_logout'));
 }
